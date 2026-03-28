@@ -74,7 +74,11 @@ Unlike the previous Swarm approach with multiple specialized agents, this uses *
 | Variable | Description |
 |---|---|
 | `OPENROUTER_API_KEY` | Your OpenRouter API key |
-| `COMPOSIO_API_KEY` | Your Composio API key |
+| `COMPOSIO_API_KEY` | Your Composio API key (fallback for all tools) |
+| `COMPOSIO_GOOGLECALENDAR_KEY` | Composio key for Google Calendar integration (optional)
+| `COMPOSIO_GMAIL_KEY` | Composio key for Gmail integration (optional)
+| `COMPOSIO_CALENDLY_KEY` | Composio key for Calendly integration (optional)
+| `COMPOSIO_NOTION_KEY` | Composio key for Notion integration (optional)
 | `MODEL` | OpenRouter model (default: `meta-llama/llama-4-scout-17b-16e-instruct:free`) |
 
 ### Free Models on OpenRouter
