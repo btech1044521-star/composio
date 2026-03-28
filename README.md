@@ -1,94 +1,56 @@
 # Multi-Agent Swarm — Calendar · Mail · Calendly · Creative
 
-A loosely coupled multi-agent system using **OpenAI Swarm** and **Composio**.  
-Each agent is an independent module. The Director controls all handoffs through a shared environment.
+A LangGraph-based multi-agent system using **Composio** tools with **OpenRouter** models.
 
 ## Architecture
 
 ```
-composio/
-├── main.py                  # Thin entry point
-├── environment.py           # Shared context all agents operate on
-├── agents/
-│   ├── __init__.py
-│   ├── registry.py          # Wires agents together (only coupling point)
-│   ├── director_agent.py    # Top-level orchestrator
-│   ├── calendar_agent.py    # Google Calendar specialist
-│   ├── mailer_agent.py      # Gmail specialist
-│   ├── calendly_agent.py    # Scheduling link specialist
-│   ├── planner_agent.py     # Creative strategist (plans + reviews)
-│   └── writer_agent.py      # Creative writer (drafts copy)
-├── tools/
-│   ├── __init__.py
-│   └── composio_tools.py    # Composio action definitions
-├── requirements.txt
-├── .env.example
-└── README.md
+User Input
+    │
+    ▼
+┌──────────────┐
+│  LangGraph   │
+│   Agent      │
+│              │
+│  • Calendar  │ ← Google Calendar tools
+│  • Mail      │ ← Gmail tools
+│  • Calendly  │ ← Scheduling tools
+│  • Notion    │ ← Notion tools
+└──────────────┘
+       │
+       ▼
+   Composio APIs
 ```
 
-### How it works
+### Single Agent with Multiple Tools
 
-```
-         User
-          │
-          ▼
-     ┌──────────┐
-     │ Director  │  ← understands intent, sets task_brief,
-     │           │    delegates to the right specialist
-     └──┬─┬─┬─┬─┘
-        │ │ │ │
-   ┌────┘ │ │ └────┐
-   ▼      ▼ ▼      ▼
-Calendar Mailer Calendly  Planner
- Agent   Agent   Agent     Agent
-                    │         │
-                    │    ┌────┘
-                    │    ▼
-                    │  Writer ──→ Planner (review loop)
-                    │    Agent
-                    │         │
-                    └─────────┘
-                (Calendly link → Mailer)
-                (Writer draft → Mailer)
-```
+Unlike the previous Swarm approach with multiple specialized agents, this uses **one LangGraph agent** with access to all tools from your connected integrations:
 
-### Design principles
-
-- **Loose coupling**: No agent imports another. Handoffs go through a registry-injected dict of callables.
-- **Single environment**: All agents read/write a shared `context_variables` dict — task brief, draft content, Calendly links, email fields, action log.
-- **Director controls flow**: Every specialist returns to the Director when done. The Director decides the next step.
-- **Planner ↔ Writer swarm**: The two creative agents loop (plan → write → review → revise) until content is approved, then hand off to Director or Mailer.
-
-### Agents
-
-| Agent | Role | Tools |
-|---|---|---|
-| **Director** | Routes requests, manages compound workflows | — |
-| **Calendar** | Create/find/update/delete Google Calendar events | `GOOGLECALENDAR_*` |
-| **Mailer** | Send/draft/reply/read Gmail emails | `GMAIL_*` |
-| **Calendly** | Create scheduling links, list events/availability | `CALENDLY_*` |
-| **Planner** | Plans outlines, reviews Writer's drafts | — (pure LLM) |
-| **Writer** | Writes polished copy, submits to Planner for review | — (pure LLM) |
+- **Google Calendar**: Create, find, update, delete events
+- **Gmail**: Send, draft, reply, search emails
+- **Calendly**: Create scheduling links, manage events
+- **Notion**: Database and page operations
 
 ## Setup
 
 1. **Install dependencies:**
    ```bash
-   pip install -r requirements.txt
-   pip install git+https://github.com/openai/swarm.git
+   pip install composio composio_langgraph langgraph langchain_openai
    ```
 
 2. **Configure environment:**
    ```bash
    cp .env.example .env
-   # Add your OPENAI_API_KEY and COMPOSIO_API_KEY
+   # Add your OPENROUTER_API_KEY and COMPOSIO_API_KEY
    ```
 
 3. **Connect integrations via Composio:**
    ```bash
+   composio login
    composio add googlecalendar
    composio add gmail
    composio add calendly
+   composio add notion
    ```
 
 4. **Run:**
@@ -103,7 +65,7 @@ Calendar Mailer Calendly  Planner
 "What's on my calendar this week?"
 "Draft an outreach email to john@example.com about our new product"
 "Create a Calendly scheduling link and email it to the team"
-"Plan and write a blog post about AI productivity tools"
+"Create a new Notion page for project planning"
 "Send a follow-up email about yesterday's meeting"
 ```
 
@@ -111,5 +73,15 @@ Calendar Mailer Calendly  Planner
 
 | Variable | Description |
 |---|---|
-| `OPENAI_API_KEY` | Your OpenAI API key |
+| `OPENROUTER_API_KEY` | Your OpenRouter API key |
 | `COMPOSIO_API_KEY` | Your Composio API key |
+| `MODEL` | OpenRouter model (default: `meta-llama/llama-4-scout-17b-16e-instruct:free`) |
+
+### Free Models on OpenRouter
+
+| Model | Key |
+|---|---|
+| Llama 4 Scout 17B (default) | `meta-llama/llama-4-scout-17b-16e-instruct:free` |
+| Gemma 3 27B | `google/gemma-3-27b-it:free` |
+| Llama 3.1 8B | `meta-llama/llama-3.1-8b-instruct:free` |
+| Mistral 7B | `mistralai/mistral-7b-instruct:free` |

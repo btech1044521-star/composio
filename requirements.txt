@@ -1,3 +1,4 @@
-composio-openai
-openai
+composio-langgraph
+langgraph
+langchain-openai
 python-dotenv
